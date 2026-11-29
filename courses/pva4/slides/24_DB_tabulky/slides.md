@@ -13,7 +13,7 @@ hideInToc: true
 highlighter: shiki
 lineNumbers: true
 
-#== Dravings https://sli.dev/guide/drawing
+#== Drawings https://sli.dev/guide/drawing
 drawings:
   persist: false
 
