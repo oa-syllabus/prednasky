@@ -13,7 +13,7 @@ hideInToc: true
 highlighter: shiki
 lineNumbers: true
 
-#== Dravings https://sli.dev/guide/drawing
+#== Drawings https://sli.dev/guide/drawing
 drawings:
   persist: false
 
@@ -42,125 +42,343 @@ info: |
 layout: default
 ---
 
-#  Obsah
+# Obsah
 
 <Toc :columns="2" minDepth="1" maxDepth="1"></Toc>
+
 ---
 
 # Moduly
 
-- Moduly jsou základní stavební jednotkou programu v Pythonu.
-- Používají se pro organizaci kódu a jeho znovupoužitelnost. 
-- Využitím modulů můžeme rozdělit kód do logických celků, což zvyšuje přehlednost a snižuje složitost.
-- Moduly jsou soubory obsahující definice funkcí a tříd, které mou být použity v jiných programech.
-- Načítány pomocí příkazu `import`, typicky na začátku souboru.
-- Při opakovaném importu jsou moduly načítány pouze jednou.
-- Import je z aktuálního adresáře nebo z adresářů v proměnné `PYTHONPATH`.
+- Modul je **soubor s příponou `.py`**, který obsahuje funkce, třídy, proměnné a konstanty.
+- Moduly používáme k rozdělení programu do logických celků. Kód je přehlednější a dá se znovu použít.
+- Obsah jiného modulu zpřístupníme příkazem `import`, obvykle na začátku souboru.
+- Python má bohatou **standardní knihovnu** modulů (`math`, `random`, `datetime` …). Ty stačí jen importovat.
+- Modul se při prvním importu načte a spustí **jednou**. Další importy už použijí načtenou verzi.
+
+Celou přednáškou nás provází příklad z přednášky Funkce: **výpočet ceny objednávky v e-shopu**.
 
 ---
+layout: two-cols-header
+---
 
-# Příklad použití existujícího modulu
+# Import modulu
 
-- Modul `math` obsahuje matematické funkce.
-- Pro použití modulu je nutné jej před použitím importovat.
-- Importujeme pomocí příkazu `import`.
-- Příklad použití funkce `sqrt` pro výpočet odmocniny z čísla 16.
+- Po `import math` voláme obsah modulu přes tečku: `math.nazev`.
+
+::left::
+
+## Funkce a konstanty modulu
 
 ```python
-# import modulu
 import math
 
-# použití funkce z modulu
-print(math.sqrt(16))
+def obvodKruhu(polomer: float) -> float:
+    return 2 * math.pi * polomer
+
+print(math.sqrt(16))     # 4.0
+print(obvodKruhu(1.5))   # 9.42477796076938
 ```
 
-### Import více modulů
-    
-```python
-# Více modulů na jednom řádku
-import math, random
-```
+::right::
+
+## Více modulů
 
 ```python
-# Každý modul samostatně
+# Doporučeno: každý modul na vlastním řádku
 import math
 import random
 ```
 
----
-
-# Import funkcí z modulu
-
-- Import funkcí z modulu umožňuje importovat pouze vybrané funkce.
-- Umožňuje zkrátit název funkce.
-- Import funkcí se provádí pomocí klíčového slova `from`.
-
 ```python
-from math import sqrt
-print(sqrt(16))
-```
-
-### Import všech funkcí
-
-- Import všech funkcí z modulu, ale jaký má potom význam vybírat fce z modulu, když je importujeme všechny?
-
-```python
-from math import *
-print(sqrt(16))
+# Funguje, ale PEP 8 to nedoporučuje
+import math, random
 ```
 
 ---
 
-# Alias
+# Import vybraných jmen - `from`
 
-- Alias je alternativní jméno pro funkci nebo modul.
-- Používá se pro zkrácení jména nebo pro přejmenování.
-- Alias se definuje pomocí klíčového slova `as`.
+- `from modul import jmeno` zpřístupní jen vybraná jména.
+- Taková jména pak voláme **bez prefixu** `math.` - název se nezkracuje, jen odpadne název modulu.
+- Importovat lze cokoli z modulu: funkce, konstanty i třídy.
+- Více jmen oddělíme čárkou.
 
 ```python
-import math as m
-print(m.sqrt(16))
+from math import sqrt, pi
+
+def obsahKruhu(polomer: float) -> float:
+    return pi * polomer ** 2
+
+print(sqrt(16))         # 4.0
+print(obsahKruhu(2))    # 12.566370614359172
 ```
 
-## Alias pro všechny funkce
+---
+
+# Proč nepoužívat `import *`
+
+- `from modul import *` naimportuje **všechna** jména z modulu.
+- Z kódu pak není poznat, odkud které jméno pochází.
+- Hrozí **kolize jmen**: importované jméno tiše přepíše stejně pojmenovanou funkci.
+- Příklad: modul `os` má vlastní funkci `open`, která přepíše vestavěnou `open`.
+
+```python
+from os import *
+
+soubor = open("objednavka.txt", "w")
+# TypeError: 'str' object cannot be interpreted as an integer
+```
+
+- **Pravidlo:** importuj modul (`import os`) nebo konkrétní jména (`from os import getcwd`).
+
+---
+
+# Alias - `as`
+
+- Alias je jiné jméno pro modul nebo importovanou funkci.
+- Používá se pro zkrácení dlouhého názvu nebo pro vyřešení kolize jmen.
+
+```python
+import statistics as stat
+
+def prumernaCena(ceny: list[float]) -> float:
+    return stat.mean(ceny)
+
+print(prumernaCena([250, 690, 180]))   # 373.3333333333333
+```
+
+## Alias pro funkci
 
 ```python
 from math import sqrt as odmocnina
-print(odmocnina(16))
+
+print(odmocnina(16))   # 4.0
 ```
 
+---
 
+# Užitečné moduly standardní knihovny
 
+| Modul | K čemu slouží | Příklad |
+|---|---|---|
+| `math` | matematické funkce a konstanty | `math.sqrt(16)`, `math.pi` |
+| `random` | náhodná čísla a výběr | `random.randint(1, 6)`, `random.choice(seznam)` |
+| `statistics` | průměr, medián | `statistics.mean([1, 2, 3])` |
+| `datetime` | datum a čas | `datetime.date.today()` |
+| `os` | práce se soubory a složkami | `os.getcwd()` |
+| `sys` | informace o interpretu | `sys.version`, `sys.path` |
+
+<p class="text-sm opacity-70">Přehled všech modulů: <a href="https://docs.python.org/3/library/">docs.python.org/3/library</a></p>
+
+---
+layout: two-cols-header
 ---
 
 # Vlastní modul
 
-- Vlastní modul vytvoříme vytvořením souboru s příponou `.py`.
-- Modul může obsahovat
-  - definice funkcí, tříd, proměnných a konstant.
-  - kód, který se spustí při importu modulu.
-  - testy, které se spustí při importu modulu.
-  - dokumentaci, která se zobrazí při dotazu na `help()`.
+- Vlastní modul je obyčejný soubor `.py`. Název souboru (bez `.py`) je název modulu.
+- Oba soubory musí ležet **ve stejné složce**.
 
+::left::
+
+## `eshop.py` - modul
 
 ```python
-# vytvoření modulu
-# obsah souboru mymodule.py
-def plus(a, b):
-    return a + b
+SAZBA_DPH: float = 0.21
+
+def cenaVcetneDph(cena: float,
+                  sazbaDph: float = SAZBA_DPH) -> float:
+    return round(cena * (1 + sazbaDph), 2)
+
+def jeSkladem(pocetKusu: int) -> bool:
+    return pocetKusu > 0
+```
+
+::right::
+
+## `hlavni.py` - použití
+
+```python
+import eshop
+
+print(eshop.cenaVcetneDph(250))     # 302.5
+print(eshop.jeSkladem(0))           # False
+print(eshop.SAZBA_DPH)              # 0.21
 ```
 
 ```python
-# jinySoubor.py
-# import vlastního modulu
-import mymodule
+from eshop import cenaVcetneDph
 
-# použití funkce z modulu
-print(mymodule.plus(2, 3)) # 5
+print(cenaVcetneDph(250, 0.12))     # 280.0
 ```
 
+---
 
+# Kde Python moduly hledá
 
+- Python prochází složky v seznamu `sys.path` **v tomto pořadí**:
+  1. složka **spouštěného skriptu** (ne nutně aktuální složka terminálu),
+  2. složky z proměnné prostředí `PYTHONPATH`,
+  3. standardní knihovna,
+  4. `site-packages` - knihovny nainstalované přes `pip`.
+- Použije se **první** nalezený modul daného jména.
+
+```python
+import sys
+
+for slozka in sys.path:
+    print(slozka)
+```
+
+- Když modul nenajde nikde:
+
+```text
+ModuleNotFoundError: No module named 'eshop'
+```
+
+---
+
+# Pozor na název souboru
+
+- Soubor pojmenovaný stejně jako modul standardní knihovny ho **zastíní**.
+- Typická chyba: soubor `random.py` s cvičením na náhodná čísla.
+
+```python
+# random.py
+import random              # naimportuje sám sebe, ne standardní modul
+
+print(random.randint(1, 6))
+```
+
+```text
+AttributeError: module 'random' has no attribute 'randint' (consider renaming
+'...\random.py' since it has the same name as the standard library module ...)
+```
+
+- Starší verze Pythonu hlásí: `partially initialized module 'random' has no attribute 'randint'`.
+- **Řešení:** soubor přejmenuj (např. `hodKostkou.py`) a smaž vzniklou složku `__pycache__`.
+- Nepojmenovávej soubory `math.py`, `random.py`, `datetime.py`, `statistics.py`, `test.py` …
+
+---
+layout: two-cols-header
+---
+
+# Kód modulu se spustí při importu
+
+- Při importu Python provede **celý soubor** modulu - nejen definice funkcí.
+
+::left::
+
+## Problém
+
+```python
+# eshop.py
+def cenaVcetneDph(cena: float) -> float:
+    return round(cena * 1.21, 2)
+
+print(cenaVcetneDph(250))   # zkouška
+```
+
+```python
+# hlavni.py
+import eshop   # vypíše 302.5 - nechceme
+```
+
+::right::
+
+## Řešení - `main guard`
+
+```python
+# eshop.py
+def cenaVcetneDph(cena: float) -> float:
+    return round(cena * 1.21, 2)
+
+if __name__ == "__main__":
+    print(cenaVcetneDph(250))
+```
+
+- `python eshop.py` - zkouška proběhne.
+- `import eshop` - nic se nevypíše.
+- Podrobně v přednášce **Main**.
+
+---
+
+# Dokumentace modulu
+
+- Docstring na **prvním řádku** souboru popisuje celý modul.
+- Docstring funkce popisuje funkci.
+- `help(modul)` zobrazí dokumentaci, `dir(modul)` vypíše jména v modulu.
+
+```python
+"""Výpočty cen pro e-shop."""
+
+SAZBA_DPH: float = 0.21
+
+def cenaVcetneDph(cena: float, sazbaDph: float = SAZBA_DPH) -> float:
+    """Vrátí cenu včetně DPH zaokrouhlenou na haléře."""
+    return round(cena * (1 + sazbaDph), 2)
+```
+
+```python
+import eshop
+
+help(eshop)       # vypíše docstringy modulu i funkcí
+print(dir(eshop)) # ['SAZBA_DPH', ..., 'cenaVcetneDph']
+```
+
+---
+layout: two-cols-header
+---
+
+# Balíček
+
+- Balíček je **složka s moduly**. Pomáhá uspořádat větší projekt.
+- Soubor `__init__.py` označuje složku jako balíček. Může být prázdný.
+
+::left::
+
+## Struktura
+
+```text
+projekt/
+├── hlavni.py
+└── eshop/
+    ├── __init__.py
+    ├── ceny.py
+    └── sklad.py
+```
+
+- Složku `__pycache__` vytváří Python sám. Obsahuje přeložené moduly pro rychlejší načtení. Do gitu nepatří.
+
+::right::
+
+## Import z balíčku
+
+```python
+# hlavni.py
+from eshop import ceny
+from eshop.sklad import jeSkladem
+
+print(ceny.cenaVcetneDph(250))   # 302.5
+print(jeSkladem(3))              # True
+```
+
+---
+
+# Shrnutí
+
+| Zápis | Použití |
+|---|---|
+| `import math` | celý modul, voláme `math.sqrt()` |
+| `from math import sqrt, pi` | vybraná jména, voláme `sqrt()` |
+| `import statistics as stat` | alias modulu |
+| `from math import sqrt as odmocnina` | alias funkce |
+| `from math import *` | **nepoužívat** |
+
+- Vlastní modul = soubor `.py` ve stejné složce. Nepojmenovávej ho jako modul standardní knihovny.
+- Funkce v modulech mají **typové anotace** parametrů i návratové hodnoty.
+- Zkušební kód v modulu patří pod `if __name__ == "__main__":`.
 
 ---
 src: '../../pages/thanku.md'
