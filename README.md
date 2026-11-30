@@ -14,18 +14,17 @@
 | 08 | [Výjimky](https://oa-syllabus.github.io/prednasky/pva2/11_vyjimky/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/11_vyjimky/11_vyjimky.pdf) |
 | 09 | [Logování](https://oa-syllabus.github.io/prednasky/pva2/12_logovani/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/12_logovani/12_logovani.pdf) |
 | 10 | [Regulární výrazy](https://oa-syllabus.github.io/prednasky/pva2/13_regex/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/13_regex/13_regex.pdf) |
-| 11 | [Funkce main](https://oa-syllabus.github.io/prednasky/pva2/14_main/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/14_main/14_main.pdf) |
-| 12 | [Úvod do Git](https://oa-syllabus.github.io/prednasky/pva2/34_git_scm_uvod_do_git/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/34_git_scm_uvod_do_git/34_git_scm_uvod_do_git.pdf) |
-| 13 | [Markdown syntaxe](https://oa-syllabus.github.io/prednasky/pva2/35_git_markdown/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/35_git_markdown/35_git_markdown.pdf) |
-| 14 | [GIT pokročilé](https://oa-syllabus.github.io/prednasky/pva2/36_git_pokrocile/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/36_git_pokrocile/36_git_pokrocile.pdf) |
-| 15 | [Testování](https://oa-syllabus.github.io/prednasky/pva2/37_testovani/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/37_testovani/37_testovani.pdf) |
-| 16 | [Testování pomocí GitHub Actions](https://oa-syllabus.github.io/prednasky/pva2/38_testovani_actions/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/38_testovani_actions/38_testovani_actions.pdf) |
-| 17 | [OOP - Úvod, Třídy, Objekt](https://oa-syllabus.github.io/prednasky/pva2/40_oop_uvod_tridy_objekty/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/40_oop_uvod_tridy_objekty/40_oop_uvod_tridy_objekty.pdf) |
-| 18 | [Konstruktor](https://oa-syllabus.github.io/prednasky/pva2/41_konstruktor/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/41_konstruktor/41_konstruktor.pdf) |
-| 19 | [Modifikátory přístupnosti](https://oa-syllabus.github.io/prednasky/pva2/42_modifikatory_pristupnosti/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/42_modifikatory_pristupnosti/42_modifikatory_pristupnosti.pdf) |
-| 20 | [Privátní funkce](https://oa-syllabus.github.io/prednasky/pva2/43_privatni_funkce/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/43_privatni_funkce/43_privatni_funkce.pdf) |
-| 21 | [OOP Dědičnost](https://oa-syllabus.github.io/prednasky/pva2/44_dedicnost/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/44_dedicnost/44_dedicnost.pdf) |
-| 22 | [Týmová aplikace](https://oa-syllabus.github.io/prednasky/pva2/60_team_app/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/60_team_app/60_team_app.pdf) |
+| 11 | [Úvod do Git](https://oa-syllabus.github.io/prednasky/pva2/34_git_scm_uvod_do_git/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/34_git_scm_uvod_do_git/34_git_scm_uvod_do_git.pdf) |
+| 12 | [Markdown syntaxe](https://oa-syllabus.github.io/prednasky/pva2/35_git_markdown/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/35_git_markdown/35_git_markdown.pdf) |
+| 13 | [GIT pokročilé](https://oa-syllabus.github.io/prednasky/pva2/36_git_pokrocile/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/36_git_pokrocile/36_git_pokrocile.pdf) |
+| 14 | [Testování](https://oa-syllabus.github.io/prednasky/pva2/37_testovani/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/37_testovani/37_testovani.pdf) |
+| 15 | [Testování pomocí GitHub Actions](https://oa-syllabus.github.io/prednasky/pva2/38_testovani_actions/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/38_testovani_actions/38_testovani_actions.pdf) |
+| 16 | [OOP - Úvod, Třídy, Objekt](https://oa-syllabus.github.io/prednasky/pva2/40_oop_uvod_tridy_objekty/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/40_oop_uvod_tridy_objekty/40_oop_uvod_tridy_objekty.pdf) |
+| 17 | [Konstruktor](https://oa-syllabus.github.io/prednasky/pva2/41_konstruktor/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/41_konstruktor/41_konstruktor.pdf) |
+| 18 | [Modifikátory přístupnosti](https://oa-syllabus.github.io/prednasky/pva2/42_modifikatory_pristupnosti/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/42_modifikatory_pristupnosti/42_modifikatory_pristupnosti.pdf) |
+| 19 | [Privátní funkce](https://oa-syllabus.github.io/prednasky/pva2/43_privatni_funkce/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/43_privatni_funkce/43_privatni_funkce.pdf) |
+| 20 | [OOP Dědičnost](https://oa-syllabus.github.io/prednasky/pva2/44_dedicnost/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/44_dedicnost/44_dedicnost.pdf) |
+| 21 | [Týmová aplikace](https://oa-syllabus.github.io/prednasky/pva2/60_team_app/) | [PDF](https://oa-syllabus.github.io/prednasky/pva2/60_team_app/60_team_app.pdf) |
 ## PVA2 \| Cvičení
 
 | # | Přednáška | PDF |

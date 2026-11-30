@@ -264,6 +264,45 @@ AttributeError: module 'random' has no attribute 'randint' (consider renaming
 layout: two-cols-header
 ---
 
+# Proměnná `__name__`
+
+- Python každému modulu nastaví proměnnou `__name__`.
+- Její hodnota záleží na tom, **jak** byl soubor spuštěn.
+
+::left::
+
+## Přímé spuštění
+
+```python
+# eshop.py
+print(__name__)
+```
+
+```text
+> python eshop.py
+__main__
+```
+
+::right::
+
+## Import
+
+```python
+# hlavni.py
+import eshop
+```
+
+```text
+> python hlavni.py
+eshop
+```
+
+- Při importu obsahuje `__name__` **název modulu**.
+
+---
+layout: two-cols-header
+---
+
 # Kód modulu se spustí při importu
 
 - Při importu Python provede **celý soubor** modulu - nejen definice funkcí.
@@ -298,9 +337,95 @@ if __name__ == "__main__":
     print(cenaVcetneDph(250))
 ```
 
-- `python eshop.py` - zkouška proběhne.
-- `import eshop` - nic se nevypíše.
-- Podrobně v přednášce **Main**.
+- `python eshop.py` - `__name__` je `"__main__"`, zkouška proběhne.
+- `import eshop` - `__name__` je `"eshop"`, nic se nevypíše.
+
+---
+
+# Funkce `main()`
+
+- `main()` řídí běh programu: načte vstupy, zavolá ostatní funkce a vypíše výsledek.
+- Výpočty jsou v samostatných funkcích, které **vracejí hodnotu** a nic nevypisují.
+- Pod `main guard` zůstane jediný řádek - volání `main()`.
+
+```python
+def nactiCenu() -> float:
+    return float(input("Cena bez DPH: "))
+
+def cenaVcetneDph(cena: float) -> float:
+    return round(cena * 1.21, 2)
+
+def main() -> None:
+    cena = nactiCenu()
+    print(f"Cena s DPH: {cenaVcetneDph(cena)} Kč")
+
+if __name__ == "__main__":
+    main()
+```
+
+- Pořadí v souboru: importy, konstanty, funkce, `main()`, `main guard` na konci.
+
+---
+layout: two-cols-header
+---
+
+# Program i modul zároveň
+
+- Díky `main()` a `main guard` jde soubor **spustit** i **importovat**.
+
+::left::
+
+## `eshop.py`
+
+```python
+SAZBA_DPH: float = 0.21
+
+def cenaVcetneDph(cena: float) -> float:
+    return round(cena * (1 + SAZBA_DPH), 2)
+
+def main() -> None:
+    cena = float(input("Cena bez DPH: "))
+    print(f"Cena s DPH: {cenaVcetneDph(cena)} Kč")
+
+if __name__ == "__main__":
+    main()
+```
+
+::right::
+
+## Použití
+
+```text
+> python eshop.py
+Cena bez DPH: 250
+Cena s DPH: 302.5 Kč
+```
+
+```python
+# hlavni.py
+from eshop import cenaVcetneDph
+
+print(cenaVcetneDph(1000))   # 1210.0
+```
+
+- Import nespustí `main()`, takže se program na nic neptá.
+- Funkce bez `input()` a `print()` jde snadno **otestovat**.
+
+---
+
+# Časté chyby
+
+- **Zkušební kód mimo funkce** - spustí se při každém importu. Patří do `main()`.
+- **Všechno v `main()`** - `main()` má jen řídit. Výpočty patří do samostatných funkcí.
+- **`input()` a `print()` ve výpočetní funkci** - funkci nejde použít jinde ani otestovat.
+- **Překlep v `main guard`** - podmínka nikdy neplatí a program nic neudělá:
+
+```python
+if __name__ == "main":       # chybí podtržítka
+if __name__ == "__main__":   # správně
+```
+
+- **Zapomenuté volání** - `if __name__ == "__main__": main` bez závorek funkci nezavolá.
 
 ---
 
@@ -378,7 +503,7 @@ print(jeSkladem(3))              # True
 
 - Vlastní modul = soubor `.py` ve stejné složce. Nepojmenovávej ho jako modul standardní knihovny.
 - Funkce v modulech mají **typové anotace** parametrů i návratové hodnoty.
-- Zkušební kód v modulu patří pod `if __name__ == "__main__":`.
+- Zkušební kód v modulu patří do funkce `main()`, kterou volá `if __name__ == "__main__":`.
 
 ---
 src: '../../pages/thanku.md'
