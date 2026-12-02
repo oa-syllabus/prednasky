@@ -156,7 +156,7 @@ function osetriVstup(string $data, int $maxDelka = 255): string {   // takto ne
 | Kde | Riziko | Obrana |
 |-----|--------|--------|
 | vstup | chybějící, dlouhá nebo nesmyslná data | **ověření** a chyba uživateli (`formular.php`) |
-| SQL | SQL injection | **parametry** `?` (`databaze.php`) |
+| SQL | SQL injection | **parametry** `:nazev` (`databaze.php`) |
 | HTML | XSS | **`escapuj()`** až při výpisu |
 
 ---
@@ -187,8 +187,8 @@ $chyby = array_filter([
 ```php
 if ($chyby === []) {
     try {
-        proved($db, 'INSERT INTO uzivatele (jmeno, email, vek) VALUES (?, ?, ?)',
-            [$jmeno, $email, $vek]);
+        proved($db, 'INSERT INTO uzivatele (jmeno, email, vek) VALUES (:jmeno, :email, :vek)',
+            ['jmeno' => $jmeno, 'email' => $email, 'vek' => $vek]);
         presmeruj('dekujeme.php');                 // 303, F5 neodešle znovu
     } catch (PDOException $e) {
         if ($e->errorInfo[1] !== 1062) {
@@ -215,12 +215,12 @@ if ($chyby === []) {
 function vlozUzivatele(PDO $db, string $jmeno, string $email, ?int $vek): int {
     $db->beginTransaction();
     try {
-        proved($db, 'INSERT INTO uzivatele (jmeno, email, vek) VALUES (?, ?, ?)',
-            [$jmeno, $email, $vek]);
+        proved($db, 'INSERT INTO uzivatele (jmeno, email, vek) VALUES (:jmeno, :email, :vek)',
+            ['jmeno' => $jmeno, 'email' => $email, 'vek' => $vek]);
         $id = (int) $db->lastInsertId();
 
-        proved($db, 'INSERT INTO role_uzivatele (uzivatel_id, role) VALUES (?, ?)',
-            [$id, 'student']);
+        proved($db, 'INSERT INTO role_uzivatele (uzivatel_id, role) VALUES (:uzivatelId, :role)',
+            ['uzivatelId' => $id, 'role' => 'student']);
 
         $db->commit();
         return $id;
@@ -331,7 +331,7 @@ echo '
 # Shrnutí
 
 - Registrace = `formular.php` (načtení a kontrola) + `databaze.php` (parametry) + `escapuj()` (výpis).
-- `INSERT` s parametry: `proved($db, 'INSERT ... VALUES (?, ?)', [$a, $b])`.
+- `INSERT` s parametry: `proved($db, 'INSERT ... VALUES (:jmeno, :email)', ['jmeno' => $jmeno, 'email' => $email])`.
 - Id nového řádku: `(int) $db->lastInsertId()`.
 - Duplicitní hodnota: `PDOException` s `$e->errorInfo[1] === 1062`.
 - Více souvisejících `INSERT`: `beginTransaction()`, `commit()`, při chybě `rollBack()`.
