@@ -1,6 +1,6 @@
 {
   "name": "26_DB_insert",
-  "title": "DB Insert",
+  "title": "Vkládání dat z formuláře",
   "section": "Databáze",
   "author": { "name": "Adam Fišer" },
   "type": "module",
