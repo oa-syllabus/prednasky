@@ -56,7 +56,7 @@
 | 03 | [DB Relace](https://oa-syllabus.github.io/prednasky/pva4/22_DB_relace/) | [PDF](https://oa-syllabus.github.io/prednasky/pva4/22_DB_relace/22_DB_relace.pdf) |
 | 04 | [DB Agregace](https://oa-syllabus.github.io/prednasky/pva4/23_DB_agregace/) | [PDF](https://oa-syllabus.github.io/prednasky/pva4/23_DB_agregace/23_DB_agregace.pdf) |
 | 05 | [DB Tabulky](https://oa-syllabus.github.io/prednasky/pva4/24_DB_tabulky/) | [PDF](https://oa-syllabus.github.io/prednasky/pva4/24_DB_tabulky/24_DB_tabulky.pdf) |
-| 06 | [SQL vs PHP](https://oa-syllabus.github.io/prednasky/pva4/25_DB_SQLvsPHP/) | [PDF](https://oa-syllabus.github.io/prednasky/pva4/25_DB_SQLvsPHP/25_DB_SQLvsPHP.pdf) |
+| 06 | [PHP a databáze](https://oa-syllabus.github.io/prednasky/pva4/25_DB_SQLvsPHP/) | [PDF](https://oa-syllabus.github.io/prednasky/pva4/25_DB_SQLvsPHP/25_DB_SQLvsPHP.pdf) |
 | 07 | [DB Insert](https://oa-syllabus.github.io/prednasky/pva4/26_DB_insert/) | [PDF](https://oa-syllabus.github.io/prednasky/pva4/26_DB_insert/26_DB_insert.pdf) |
 
 ### Aplikace
