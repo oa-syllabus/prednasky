@@ -104,7 +104,7 @@ sequenceDiagram
 ```php
 $db = new PDO(...);                // vytvoření objektu = připojení k databázi
 $dotaz = $db->prepare($sql);       // metoda objektu $db, vrátí další objekt
-$dotaz->execute([18]);             // metoda objektu $dotaz
+$dotaz->execute(['vek' => 18]);   // metoda objektu $dotaz
 $radky = $dotaz->fetchAll();       // výsledek jako obyčejné pole
 ```
 
@@ -321,22 +321,18 @@ Ukázat živě: vyhledávání s vlepenou hodnotou, pak stejný vstup s parametr
 
 # Řešení: připravený dotaz (prepared statement)
 
-1. `prepare()` pošle databázi **šablonu** dotazu, místo hodnot jsou zástupné znaky `?` nebo `:nazev`.
-2. `execute()` pošle **hodnoty zvlášť**. Databáze je nikdy nečte jako SQL, jen jako data.
+1. `prepare()` pošle databázi **šablonu** dotazu. Místo hodnot jsou **pojmenované parametry** `:nazev`.
+2. `execute()` pošle **hodnoty zvlášť** v poli `'nazev' => hodnota`, databáze je čte jen jako data.
 
 ```php
-$dotaz = $db->prepare('SELECT jmeno, email FROM uzivatele WHERE jmeno = ?');
-$dotaz->execute([$hledat]);
+$dotaz = $db->prepare('SELECT jmeno, email FROM uzivatele WHERE jmeno = :jmeno AND vek >= :vek');
+$dotaz->execute(['jmeno' => $hledat, 'vek' => 18]);
 $uzivatele = $dotaz->fetchAll();
 ```
 
-Pojmenované parametry jsou přehlednější u více hodnot:
-
-```php
-$dotaz = $db->prepare('SELECT jmeno FROM uzivatele WHERE vek BETWEEN :od AND :do');
-$dotaz->execute(['od' => 15, 'do' => 19]);
-```
-
+- Klíč pole je název parametru bez dvojtečky, na pořadí klíčů nezáleží.
+- Pole musí mít **přesně** parametry z dotazu, chybějící i přebývající klíč = chyba `HY093`.
+- V cizím kódu uvidíte i otazníky `?` (hodnoty podle pořadí). My píšeme jen pojmenované.
 - Vstup `' OR '1'='1` se teď hledá jako obyčejné jméno, výsledek je prázdný.
 - Hodnoty **nikdy nelepit** do SQL řetězce, ani „ošetřené“ přes `addslashes()` nebo `mysqli_real_escape_string()`.
 
@@ -358,8 +354,8 @@ layout: cover
 | `rowCount()` | počet změněných řádků | `UPDATE`, `DELETE` |
 
 ```php
-$dotaz = $db->prepare('SELECT id, jmeno, vek FROM uzivatele WHERE id = ?');
-$dotaz->execute([5]);
+$dotaz = $db->prepare('SELECT id, jmeno, vek FROM uzivatele WHERE id = :id');
+$dotaz->execute(['id' => 5]);
 $uzivatel = $dotaz->fetch();     // ['id' => 5, 'jmeno' => 'Eva', 'vek' => 17]
 ```
 
@@ -406,13 +402,14 @@ hideInToc: true
 declare(strict_types=1);
 require __DIR__ . '/common.php';
 
-$dospeli = vyberRadky($db, 'SELECT jmeno, email FROM uzivatele WHERE vek >= ?', [18]);
+$dospeli = vyberRadky($db, 'SELECT jmeno, email FROM uzivatele WHERE vek >= :vek',
+    ['vek' => 18]);
 $pocet = vyberHodnotu($db, 'SELECT COUNT(*) FROM uzivatele');
 
 $id = nactiCislo($_GET, 'id', 1, PHP_INT_MAX);          // z formular.php
 $uzivatel = $id === null
     ? null
-    : vyberRadek($db, 'SELECT jmeno, kredit FROM uzivatele WHERE id = ?', [$id]);
+    : vyberRadek($db, 'SELECT jmeno, kredit FROM uzivatele WHERE id = :id', ['id' => $id]);
 
 if ($uzivatel === null) {
     http_response_code(404);
@@ -486,17 +483,18 @@ $strana = nactiCislo($_GET, 'strana', 1, 1000) ?? 1;
 $naStranu = 20;
 $vzor = '%' . $hledat . '%';                    // % patří do hodnoty, ne do SQL
 
-$pocet = vyberHodnotu($db, 'SELECT COUNT(*) FROM uzivatele WHERE jmeno LIKE ?', [$vzor]);
+$pocet = vyberHodnotu($db, 'SELECT COUNT(*) FROM uzivatele WHERE jmeno LIKE :vzor',
+    ['vzor' => $vzor]);
 
 $uzivatele = vyberRadky($db,
-    'SELECT jmeno, email, vek FROM uzivatele WHERE jmeno LIKE ?
-     ORDER BY jmeno LIMIT ? OFFSET ?',
-    [$vzor, $naStranu, ($strana - 1) * $naStranu]
+    'SELECT jmeno, email, vek FROM uzivatele WHERE jmeno LIKE :vzor
+     ORDER BY jmeno LIMIT :limit OFFSET :offset',
+    ['vzor' => $vzor, 'limit' => $naStranu, 'offset' => ($strana - 1) * $naStranu]
 );
 ```
 
-- `LIKE '%?%'` nefunguje: otazník v uvozovkách je text, ne parametr.
-- `LIMIT ?` funguje díky `ATTR_EMULATE_PREPARES => false`. Emulace by poslala `LIMIT '20'` = chyba.
+- `LIKE '%:vzor%'` nefunguje: parametr v uvozovkách je obyčejný text.
+- `LIMIT :limit` funguje jen bez emulace (`ATTR_EMULATE_PREPARES => false`).
 
 ---
 hideInToc: true
@@ -504,9 +502,9 @@ hideInToc: true
 
 # Celý příklad: hledání uživatelů (2/2)
 
-```php {*}{startLine:19}
+```php {*}{startLine:20}
 echo '
-    <form method="get">
+    <form action="uzivatele.php" method="get">
         <input type="search" name="hledat" value="' . escapuj($hledat) . '">
         <button>Hledat</button>
     </form>
@@ -538,16 +536,16 @@ layout: cover
 
 ```php
 // vložení: id nového řádku vrátí lastInsertId() jako text
-proved($db, 'INSERT INTO uzivatele (jmeno, email, vek) VALUES (?, ?, ?)',
-    [$jmeno, $email, $vek]);
+proved($db, 'INSERT INTO uzivatele (jmeno, email, vek) VALUES (:jmeno, :email, :vek)',
+    ['jmeno' => $jmeno, 'email' => $email, 'vek' => $vek]);
 $noveId = (int) $db->lastInsertId();
 
 // úprava: rowCount() = počet změněných řádků
-$zmeneno = proved($db, 'UPDATE uzivatele SET vek = ? WHERE id = ?',
-    [$vek, $id])->rowCount();
+$zmeneno = proved($db, 'UPDATE uzivatele SET vek = :vek WHERE id = :id',
+    ['vek' => $vek, 'id' => $id])->rowCount();
 
 // smazání
-$smazano = proved($db, 'DELETE FROM uzivatele WHERE id = ?', [$id])->rowCount();
+$smazano = proved($db, 'DELETE FROM uzivatele WHERE id = :id', ['id' => $id])->rowCount();
 ```
 
 - `UPDATE` a `DELETE` **bez `WHERE`** změní celou tabulku. Před spuštěním vždy zkontrolovat.
@@ -565,7 +563,8 @@ hideInToc: true
 
 ```php
 try {
-    proved($db, 'INSERT INTO uzivatele (jmeno, email) VALUES (?, ?)', [$jmeno, $email]);
+    proved($db, 'INSERT INTO uzivatele (jmeno, email) VALUES (:jmeno, :email)',
+        ['jmeno' => $jmeno, 'email' => $email]);
     presmeruj('dekujeme.php');                       // z formular.php
 } catch (PDOException $e) {
     if ($e->errorInfo[1] !== 1062) {
@@ -599,6 +598,7 @@ try {
 
 ---
 hideInToc: true
+zoom: 0.9
 ---
 
 # Transakce: převod kreditu
@@ -608,11 +608,12 @@ function prevedKredit(PDO $db, int $odKoho, int $komu, int $castka): bool {
     $db->beginTransaction();
     try {
         $odebrano = proved($db,
-            'UPDATE uzivatele SET kredit = kredit - ? WHERE id = ? AND kredit >= ?',
-            [$castka, $odKoho, $castka])->rowCount();
+            'UPDATE uzivatele SET kredit = kredit - :castka
+             WHERE id = :id AND kredit >= :minimum',
+            ['castka' => $castka, 'id' => $odKoho, 'minimum' => $castka])->rowCount();
         $pridano = proved($db,
-            'UPDATE uzivatele SET kredit = kredit + ? WHERE id = ?',
-            [$castka, $komu])->rowCount();
+            'UPDATE uzivatele SET kredit = kredit + :castka WHERE id = :id',
+            ['castka' => $castka, 'id' => $komu])->rowCount();
         if ($odebrano !== 1 || $pridano !== 1) {    // málo kreditu, nebo účet neexistuje
             $db->rollBack();
             return false;
@@ -626,7 +627,8 @@ function prevedKredit(PDO $db, int $odKoho, int $komu, int $castka): bool {
 }
 ```
 
-- Podmínka `kredit >= ?` hlídá zůstatek přímo v databázi, `rowCount()` řekne, zda řádek prošel.
+- Podmínka `kredit >= :minimum` hlídá zůstatek přímo v databázi, `rowCount()` řekne, zda řádek prošel.
+- Název parametru smí být v dotazu jen jednou, proto `:minimum` místo druhého `:castka`.
 
 ---
 zoom: 0.8
@@ -637,8 +639,8 @@ zoom: 0.8
 | V návodu uvidíte | Problém | Dnes |
 |------------------|---------|------|
 | `mysql_query()` | odstraněno v PHP 7 | PDO |
-| `"... WHERE jmeno = '$jmeno'"` | SQL injection | parametry `?` |
-| `mysqli_real_escape_string()`, `addslashes()` | snadno se zapomene | parametry `?` |
+| `"... WHERE jmeno = '$jmeno'"` | SQL injection | parametry `:jmeno` |
+| `mysqli_real_escape_string()`, `addslashes()` | snadno se zapomene | parametry `:nazev` |
 | `or die(mysqli_error($conn))` | ukáže detaily útočníkovi | výjimky, log |
 | `if (!$conn) { die(...); }` | od PHP 8.1 se nespustí, chyba je výjimka | `try` / `catch` |
 | `htmlspecialchars()` před uložením | poškozená data v databázi | `escapuj()` až při výpisu |
@@ -665,12 +667,13 @@ foreach ($vysledek as $radek) {
 
 - Starší zápis `mysqli_prepare()` + `mysqli_stmt_bind_param($stmt, 'i', $vek)` + `mysqli_stmt_execute()` dělá totéž, jen delší.
 - Od PHP 8.1 vyhazuje `mysqli` při chybě výjimku `mysqli_sql_exception`, stejně jako PDO.
+- `mysqli` zná jen otazníky `?`, hodnoty přiřazuje podle pořadí. Pojmenované parametry má jen PDO.
 
 ---
 
 # Bezpečnost práce s databází
 
-- Hodnoty do SQL **jen přes parametry** (`?`, `:nazev`). Nikdy neskládat SQL z textu od uživatele.
+- Hodnoty do SQL **jen přes pojmenované parametry** (`:nazev`). Nikdy neskládat SQL z textu od uživatele.
 - Názvy sloupců a směr řazení jen z **povolených možností** v kódu.
 - Vstup přesto **ověřit** (typ, délka, formát) knihovnou `formular.php`.
 - Výstup do HTML vždy přes `escapuj()`. Do databáze ukládat data v původní podobě.
