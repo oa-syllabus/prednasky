@@ -27,7 +27,7 @@ export:
 
 #== Slide Info
 src: '../../pages/index.md'
-title: "DB Insert"
+title: "Vkládání dat z formuláře"
 exportFilename: "26_DB_insert"
 titleTemplate: "PVA4 %s by Adam Fišer"
 info: |
@@ -45,239 +45,297 @@ layout: default
 #  Obsah
 
 <Toc :columns="2" minDepth="1" maxDepth="1"></Toc>
----
-
-# Vkládání dat do databáze
-
-- Založení nového záznamu v databázi.
-- Použití SQL příkazu `INSERT INTO`.
-- Ošetření vstupů pomocí
 
 ---
 
-# Struktura souborů
+# Cíle hodiny
 
-Projekt bude rozdělen do následujících souborů:
+Postavíme **registraci uživatele**: formulář, kontrola dat a uložení do databáze.
 
-- `config.php` – Konfigurační soubor s přihlašovacími údaji.
-- `common.php` – Soubor pro připojení k databázi.
-- `functions.php` – Soubor pro pomocné funkce.
-- `formular.php` – HTML formulář pro zadávání dat.
-- `vloz.php` – Hlavní skript pro zpracování dat a vložení do databáze.
+- spojit knihovny `formular.php` (přednáška Formuláře) a `databaze.php` (přednáška PHP a databáze),
+- ověřit vstup na serveru a chyby vrátit do formuláře,
+- vložit záznam dotazem `INSERT` s parametry,
+- ohlídat **duplicitní e-mail** bez zbytečného `SELECT`,
+- vložit **související data** (roli uživatele) v jedné **transakci**,
+- pochopit, proč se vstup **ověřuje, ale neupravuje**.
 
 ---
 
-# Konfigurační soubor `config.php`
+# Struktura projektu
 
-```php
-<?php
-$config = [
-    'servername' => 'localhost',
-    'username' => 'uzivatel',
-    'password' => 'heslo',
-    'dbname' => 'moje_databaze',
-];
-?>
+```text
+/registrace
+    config.php        přihlašovací údaje k databázi (v .gitignore)
+    formular.php      knihovna z přednášky Formuláře
+    databaze.php      knihovna z přednášky PHP a databáze
+    funkce.php        funkce této aplikace: vlozUzivatele()
+    common.php        načte knihovny a připojí se k databázi
+    registrace.php    formulář i jeho zpracování
+    dekujeme.php      stránka po úspěšné registraci
 ```
 
----
-
-# Společný `common.php`
-
 ```php
 <?php
+// common.php – načte každá stránka
 declare(strict_types=1);
+require __DIR__ . '/formular.php';
+require __DIR__ . '/databaze.php';
+require __DIR__ . '/funkce.php';
 
-require('config.php');
-require('functions.php');
-
-$conn = mysqli_connect($config['servername'], $config['username'], $config['password'], $config['dbname']);
-
-if (!$conn) {
-    die("Připojení selhalo: " . mysqli_connect_error());
-}
-?>
+$config = require __DIR__ . '/config.php';
+$db = pripojDatabazi($config);
 ```
 
 ---
 
-# Pomocné funkce `functions.php`
+# Tabulky
 
-```php {*}{maxHeight:'450px'}
-<?php
-declare(strict_types=1);
+```sql
+-- tabulka uzivatele z přednášky PHP a databáze
+CREATE TABLE uzivatele (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    jmeno VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    vek INT NULL,
+    kredit INT NOT NULL DEFAULT 0
+);
 
-function osetriVstup(string $data, int $maxDelka = 255): string {
-    $data = trim($data); // Odstranění bílých znaků na začátku a konci
-    $data = stripslashes($data); // Odstranění zpětných lomítek
-    $data = htmlspecialchars($data, ENT_QUOTES, 'UTF-8'); // Ochrana proti XSS útokům
-    $data = strip_tags($data); // Odstranění HTML tagů
-    if (strlen($data) > $maxDelka) { // Ochrana proti dlouhým vstupům
-        $data = substr($data, 0, $maxDelka);
-    }
-    return $data;
-}
-
-function jePlatnyEmail(string $email): bool {
-    return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
-}
-?>
+-- každý uživatel dostane při registraci roli
+CREATE TABLE role_uzivatele (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    uzivatel_id INT NOT NULL,
+    role VARCHAR(20) NOT NULL,
+    FOREIGN KEY (uzivatel_id) REFERENCES uzivatele (id) ON DELETE CASCADE
+);
 ```
+
+- Délky sloupců (`50`, `100`) určují, kolik znaků smí mít vstup. Kontrola v PHP musí sedět s tabulkou.
+- `UNIQUE` u e-mailu hlídá duplicity přímo v databázi.
 
 ---
 
-# HTML formulář `formular.php`
+# Postup zpracování
+
+```mermaid {scale: 0.6}
+flowchart LR
+    A[Požadavek] --> B{POST?}
+    B -->|ne| F[Formulář]
+    B -->|ano| C{Token OK?}
+    C -->|ne| X[403]
+    C -->|ano| D{Data OK?}
+    D -->|ne| F2[Formulář s chybami]
+    D -->|ano| E{INSERT OK?}
+    E -->|duplicita| F2
+    E -->|ano| R[303 dekujeme.php]
+```
+
+- Zpracování je na začátku souboru, před výstupem (kvůli `session_start()` a přesměrování).
+- Po úspěchu vždy přesměrovat (Post/Redirect/Get). F5 pak registraci neodešle podruhé.
+
+---
+zoom: 0.85
+---
+
+# Ověřit, neupravovat
+
+Ve starých návodech najdete funkci, která vstup „ošetří“ úpravou:
 
 ```php
-...
-echo "<h2>Vložení nového uživatele</h2>";
-echo $form = ' 
-<form action="vloz.php" method="post">
-    Jméno: <input type="text" name="jmeno" required><br>
-    Email: <input type="email" name="email" required><br>
-    <input type="submit" value="Odeslat">
-</form>
-';
-...
-```
-
----
-
-# Vložení dat
-
-```php {*|1-5|8,37|10-25|27-28|30-36|*}{maxHeight:'450px'}
-<?php
-declare(strict_types=1);
-
-// Připojení běžných souborů
-require('common.php');
-
-// Zpracování formuláře
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    // Získání a ošetření vstupů
-    $jmeno = isset($_POST['jmeno']) ? osetriVstup($_POST['jmeno'], 50) : '';
-    $email = isset($_POST['email']) ? osetriVstup($_POST['email'], 100) : '';
-
-    // Kontrola vyplnění polí
-    if (empty($jmeno) || empty($email)) {
-        die("Chyba: Všechna pole musí být vyplněna.");
-    }
-
-    // Kontrola formátu emailu
-    if (!jePlatnyEmail($email)) {
-        die("Chyba: Neplatný formát emailu.");
-    }
-
-    // Další úroveň ošetření vstupů pro SQL dotaz
-    $jmeno = mysqli_real_escape_string($conn, $jmeno);
-    $email = mysqli_real_escape_string($conn, $email);
-
-    // Příprava SQL dotazu pro vložení nového uživatele
-    $sql = "INSERT INTO uzivatele (jmeno, email) VALUES ('$jmeno', '$email')";
-    
-    // Poslání dotazu na server
-    if (mysqli_query($conn, $sql)) {
-        echo "Nový záznam byl úspěšně vložen";
-    } else {
-        // Vypsání chyby v případě neúspěchu (pozor, na produkci nikdy!)
-        echo "Chyba: " . mysqli_error($conn);
-    }
+function osetriVstup(string $data, int $maxDelka = 255): string {   // takto ne
+    $data = trim($data);
+    $data = stripslashes($data);              // C:\temp → C:temp
+    $data = htmlspecialchars($data);          // Tom & Jerry → Tom &amp; Jerry v databázi
+    $data = strip_tags($data);                // Mám tě <3 rád → Mám tě
+    return substr($data, 0, $maxDelka);       // může rozříznout znak Š v půlce
 }
-
-mysqli_close($conn);
-?>
 ```
+
+- Data se potichu změní nebo zkrátí. Rozříznutý znak je neplatné UTF-8 a databáze ho odmítne.
+- Každé riziko má vlastní obranu na správném místě:
+
+| Kde | Riziko | Obrana |
+|-----|--------|--------|
+| vstup | chybějící, dlouhá nebo nesmyslná data | **ověření** a chyba uživateli (`formular.php`) |
+| SQL | SQL injection | **parametry** `?` (`databaze.php`) |
+| HTML | XSS | **`escapuj()`** až při výpisu |
 
 ---
 
-# Práce s vloženým záznamem
-
-- Po úspěšném vložení záznamu získáme jeho id pomocí `mysqli_insert_id($conn)`.
-- Použijeme toto id k vložení dalšího souvisejícího záznamu (například role uživatele, položky objednávky).
-- Ověřujeme, zda operace proběhla úspěšně, a zobrazujeme odpovídající zprávy.
-- Tato technika je nezbytná pro práci s relacemi v databázi.
-
+# Načtení a kontrola dat
 
 ```php
-$sql = "INSERT INTO uzivatele (jmeno, email) VALUES ('$jmeno', '$email')";
-if (mysqli_query($conn, $sql)) {
-    $uzivatel_id = mysqli_insert_id($conn);
-    echo "Nový uživatel byl vložen s ID: " . $uzivatel_id;
+$jmeno = nactiText($_POST, 'jmeno');
+$email = nactiText($_POST, 'email');
+$vekText = nactiText($_POST, 'vek');            // pro vrácení do formuláře
+$vek = nactiCislo($_POST, 'vek', 15, 120);      // int, nebo null
+
+$chyby = array_filter([
+    'jmeno' => overText($jmeno, 'jméno', 50),
+    'email' => overText($email, 'e-mail', 100) ?? overEmail($email),
+    'vek' => $vekText !== '' && $vek === null ? 'Zadejte věk od 15 do 120.' : null,
+]);
+```
+
+- Funkce z knihovny `formular.php`: vrací text chyby, nebo `null`. `array_filter()` nechá jen chyby.
+- `??` spustí `overEmail()`, jen když délka prošla.
+- Věk je nepovinný. Prázdné pole projde a do databáze se uloží `NULL`, nesmyslné číslo je chyba.
+
+---
+
+# Vložení a duplicitní e-mail
+
+```php
+if ($chyby === []) {
+    try {
+        proved($db, 'INSERT INTO uzivatele (jmeno, email, vek) VALUES (?, ?, ?)',
+            [$jmeno, $email, $vek]);
+        presmeruj('dekujeme.php');                 // 303, F5 neodešle znovu
+    } catch (PDOException $e) {
+        if ($e->errorInfo[1] !== 1062) {
+            throw $e;                              // jiná chyba: neumíme vyřešit
+        }
+        $chyby['email'] = 'Tento e-mail už je zaregistrovaný.';
+    }
 }
 ```
 
+- Hodnoty jdou do SQL **jen přes parametry**, nic se neescapuje ručně.
+- Duplicitu pozná databáze (`UNIQUE`, kód `1062`). Kontrola `SELECT` předem by nestačila: mezi ní a `INSERT` se může registrovat někdo jiný.
+- `$vek` může být `null`, PDO z něj udělá `NULL`.
 
 ---
 
 # Vložení souvisejících dat
 
-```php {*|31-50|33-35|34,37-39|34,39,41|34,39,41-46|*}{maxHeight:'450px'}
-<?php
-declare(strict_types=1);
+- Nový uživatel potřebuje i záznam v `role_uzivatele`. K tomu je třeba **id nového řádku**: `lastInsertId()`.
+- Oba `INSERT` patří do **transakce**. Když selže druhý, nesmí zůstat uživatel bez role.
 
-// Připojení běžných souborů
-require_once('common.php');
+```php
+// funkce.php – vloží uživatele i s rolí, vrátí jeho id
+function vlozUzivatele(PDO $db, string $jmeno, string $email, ?int $vek): int {
+    $db->beginTransaction();
+    try {
+        proved($db, 'INSERT INTO uzivatele (jmeno, email, vek) VALUES (?, ?, ?)',
+            [$jmeno, $email, $vek]);
+        $id = (int) $db->lastInsertId();
 
-// Zpracování formuláře
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    // Získání a ošetření vstupů
-    $jmeno = isset($_POST['jmeno']) ? osetriVstup($_POST['jmeno'], 50) : '';
-    $email = isset($_POST['email']) ? osetriVstup($_POST['email'], 100) : '';
+        proved($db, 'INSERT INTO role_uzivatele (uzivatel_id, role) VALUES (?, ?)',
+            [$id, 'student']);
 
-    // Kontrola vyplnění polí
-    if (empty($jmeno) || empty($email)) {
-        die("Chyba: Všechna pole musí být vyplněna.");
-    }
-
-    // Kontrola formátu emailu
-    if (!jePlatnyEmail($email)) {
-        die("Chyba: Neplatný formát emailu.");
-    }
-
-    // Další úroveň ošetření vstupů pro SQL dotaz
-    $jmeno = mysqli_real_escape_string($conn, $jmeno);
-    $email = mysqli_real_escape_string($conn, $email);
-
-    // Příprava SQL dotazu pro vložení nového uživatele
-    $sql = "INSERT INTO uzivatele (jmeno, email) VALUES ('$jmeno', '$email')";
-    
-    // Poslání dotazu na server
-    if (mysqli_query($conn, $sql)) {
-    
-        // Získání ID nového záznamu
-        $uzivatel_id = mysqli_insert_id($conn);
-        echo "Nový uživatel byl vložen s ID: " . $uzivatel_id;
-
-        // Pokud potřebujeme s novým záznamem pracovat dále
-        // Příklad vložení souvisejících dat (např. role uživatele)
-        $sql_role = "INSERT INTO role_uzivatele (uzivatel_id, role) VALUES ('$uzivatel_id', 'student')";
-        
-        if (mysqli_query($conn, $sql_role)) {
-            echo " Role uživatele byla úspěšně přiřazena.";
-        } else {
-            // Vypsání chyby (vložení role) v případě neúspěchu (pozor, na produkci nikdy!)
-            echo " Chyba při vkládání role: " . mysqli_error($conn);
-        }
-    } else {
-        // Vypsání chyby (vložení uživatele) v případě neúspěchu (pozor, na produkci nikdy!)
-        echo "Chyba: " . mysqli_error($conn);
+        $db->commit();
+        return $id;
+    } catch (Throwable $e) {
+        $db->rollBack();                // uživatel bez role nevznikne
+        throw $e;
     }
 }
-
-mysqli_close($conn);
-?>
 ```
+
+---
+
+# Celý příklad: registrace (1/3)
+
+```php
+<?php
+// registrace.php
+declare(strict_types=1);
+require __DIR__ . '/common.php';
+session_start();
+
+$chyby = [];
+$jmeno = nactiText($_POST, 'jmeno');
+$email = nactiText($_POST, 'email');
+$vekText = nactiText($_POST, 'vek');            // pro vrácení do formuláře
+$vek = nactiCislo($_POST, 'vek', 15, 120);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!overCsrfToken($_POST)) {
+        http_response_code(403);
+        exit('Neplatný token. Načtěte stránku a odešlete formulář znovu.');
+    }
+```
+
+- Hodnoty se načtou vždy, při prvním načtení (GET) jsou prázdné. Formulář je tak umí vrátit.
+
+---
+hideInToc: true
+---
+
+# Celý příklad: registrace (2/3)
+
+```php {*}{startLine:19}
+    $chyby = array_filter([
+        'jmeno' => overText($jmeno, 'jméno', 50),
+        'email' => overText($email, 'e-mail', 100) ?? overEmail($email),
+        'vek' => $vekText !== '' && $vek === null ? 'Zadejte věk od 15 do 120.' : null,
+    ]);
+
+    if ($chyby === []) {
+        try {
+            vlozUzivatele($db, $jmeno, $email, $vek);
+            presmeruj('dekujeme.php');
+        } catch (PDOException $e) {
+            if ($e->errorInfo[1] !== 1062) {
+                throw $e;                       // jiná chyba: neumíme vyřešit
+            }
+            $chyby['email'] = 'Tento e-mail už je zaregistrovaný.';
+        }
+    }
+}
+```
+
+- Duplicita vyhodí výjimku už u prvního `INSERT` ve `vlozUzivatele()`. Transakce se vrátí a chyba se ukáže u pole e-mail.
+
+---
+hideInToc: true
+---
+
+# Celý příklad: registrace (3/3)
+
+```php {*}{startLine:38}
+echo '
+    <form action="registrace.php" method="post">
+        <input type="hidden" name="csrfToken" value="' . csrfToken() . '">
+
+        <label>Jméno: <input type="text" name="jmeno" maxlength="50" required
+            value="' . escapuj($jmeno) . '"></label> ' . escapuj($chyby['jmeno'] ?? '') . '
+
+        <label>E-mail: <input type="email" name="email" maxlength="100" required
+            value="' . escapuj($email) . '"></label> ' . escapuj($chyby['email'] ?? '') . '
+
+        <label>Věk: <input type="number" name="vek" min="15" max="120"
+            value="' . escapuj($vekText) . '"></label> ' . escapuj($chyby['vek'] ?? '') . '
+
+        <button type="submit">Registrovat</button>
+    </form>
+';
+```
+
+- `maxlength`, `min` a `max` sedí s kontrolou na serveru. V prohlížeči jen pomáhají, ochranu dělá server.
+
+---
+
+# Bezpečnost vkládání dat
+
+- Vstup **ověřit** na serveru (typ, délka podle sloupce, formát). Data neupravovat.
+- Do SQL hodnoty **jen přes parametry**, žádné `mysqli_real_escape_string()` ani skládání řetězců.
+- Unikátnost hlídá databáze (`UNIQUE`), PHP jen přeloží chybu `1062` na srozumitelnou hlášku.
+- Související záznamy vkládat v **transakci**.
+- Formulář měnící data jen metodou **POST** s **CSRF tokenem**, po úspěchu přesměrovat (PRG).
+- Při výpisu vždy `escapuj()`, i u hodnot vrácených do formuláře.
+- Neznámé chyby databáze nechytat a neukazovat. Na produkci jdou do logu (`display_errors = Off`).
+- Hesla ukládat jen jako `password_hash()` (přednáška Řízení bezpečnosti).
 
 ---
 
 # Shrnutí
 
-- V tomto tutoriálu jsme se naučili vkládat data do databáze MySQL pomocí PHP.
-- Rozdělili jsme projekt do několika souborů pro lepší organizaci.
-- Nový záznam jsme vložili pomocí SQL dotazu `INSERT INTO`.
-- Ošetřili jsme vstupy pomocí funkcí `osetriVstup` a `jePlatnyEmail`.
-- Zpracovali jsme výsledek vložení a získali id nového záznamu pomocí `mysqli_insert_id`.
-
+- Registrace = `formular.php` (načtení a kontrola) + `databaze.php` (parametry) + `escapuj()` (výpis).
+- `INSERT` s parametry: `proved($db, 'INSERT ... VALUES (?, ?)', [$a, $b])`.
+- Id nového řádku: `(int) $db->lastInsertId()`.
+- Duplicitní hodnota: `PDOException` s `$e->errorInfo[1] === 1062`.
+- Více souvisejících `INSERT`: `beginTransaction()`, `commit()`, při chybě `rollBack()`.
+- Po úspěchu `presmeruj()` s kódem 303, při chybě znovu formulář s hodnotami a hláškami.
 
 ---
 src: '../../pages/thanku.md'
