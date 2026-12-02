@@ -504,7 +504,7 @@ hideInToc: true
 
 ```php {*}{startLine:20}
 echo '
-    <form method="get">
+    <form action="uzivatele.php" method="get">
         <input type="search" name="hledat" value="' . escapuj($hledat) . '">
         <button>Hledat</button>
     </form>
