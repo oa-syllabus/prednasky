@@ -49,276 +49,458 @@ layout: default
 
 # Výjimky
 
-- Výjimkou `Exception` je mechanismus, kterým Python oznamuje, že během běhu programu nastala chyba.
-- Mohou být vyvolány programem nebo interpretrem.
-- Takovou chybu se ve vývoji snažíme ošetřit zachycením výjimky `except` blokem.
-- Pokud výjimku nezachytíme, program skončí s chybou.
-
+- **Výjimka** (*exception*) je způsob, jakým Python oznámí, že během běhu programu nastala chyba.
+- Vyvolá ji interpret (např. při dělení nulou), nebo náš kód příkazem `raise`.
+- Výjimku můžeme **zachytit** blokem `try` / `except` a zareagovat na ni.
+- Nezachycená výjimka **ukončí program** a vypíše chybové hlášení – *traceback*.
 
 ---
 
 # Jak vypadá výjimka?
 
-- Zkusíme spustit následující kód:
+- Spustíme program `obchod.py`, který počítá cenu za kus:
+
 ```python
-a = 10
-b = 0
-print( a/b ) # Dělení nulou
+cena = 1200
+pocet = 0
+print(cena / pocet)
 ```
 
-- Co se stane? Interpret Pythonu vyvolá výjimku `ZeroDivisionError`
-```python {4}
+- Python vyvolá výjimku `ZeroDivisionError` a program skončí:
+
+```text {5}{lines:false}
 Traceback (most recent call last):
-  File "test.py", line 3, in <module>
-    print(a/b)
+  File "obchod.py", line 3, in <module>
+    print(cena / pocet)
+          ~~~~~^~~~~~~
 ZeroDivisionError: division by zero
 ```
 
+- Značky `~~~~~^~~~~~~` ukazují přesné místo chyby na řádku (Python 3.11 a novější)
+
 ---
-
-# Jak zachytit výjimku?
-
-- Výjimku zachytíme pomocí bloku `try` a `except`
-- V bloku `try` se nachází kód, který může vyvolat výjimku
-- V bloku `except` zachytíme výjimku a můžeme s ní pracovat
-- Pokud výjimka nenastane, blok `except` se neprovede
-
-```python
-try:
-    a = 10
-    b = 0
-    print( a/b ) # Dělení nulou
-except ZeroDivisionError:
-    print("Nelze dělit nulou")
-```
-
-
-
+layout: two-cols-header
 ---
 
 # Jak číst traceback?
 
-- Traceback ukazuje posloupnost volání funkcí, které vedly k chybě
-- Začíná nejnovější volání funkcí a končí nejstarším
-- Uvádí název souboru, číslo řádku a kód, který způsobil chybu
-- Na konci je uveden typ výjimky a zpráva o chybě
+Chyba nastala ve funkci, kterou zavolala jiná funkce (`uctenka.py`):
+
+::left::
 
 ```python
+def cenaZaKus(cena: float, pocet: int) -> float:
+    return cena / pocet
+
+def vypisUctenku(cena: float, pocet: int) -> None:
+    print("Cena za kus:", cenaZaKus(cena, pocet))
+
+vypisUctenku(1200, 0)
+```
+
+::right::
+
+```text {all|11|8-10|2-7|all}{lines:false}
 Traceback (most recent call last):
-  File "test.py", line 3, in <module>
-    print(a/b)
+  File "uctenka.py", line 7, in <module>
+    vypisUctenku(1200, 0)
+    ~~~~~~~~~~~~^^^^^^^^^
+  File "uctenka.py", line 5, in vypisUctenku
+    print("Cena za kus:", cenaZaKus(cena, pocet))
+                          ~~~~~~~~~^^^^^^^^^^^^^
+  File "uctenka.py", line 2, in cenaZaKus
+    return cena / pocet
+           ~~~~~^~~~~~~
 ZeroDivisionError: division by zero
 ```
 
-- 1️⃣ `File "test.py", line 3` - Název souboru a číslo řádku kde nastala chyba ➡️ Sem se máme při opravě kódu podívat jako první
-- 2️⃣ `print(a/b)` - Konkrétní řádek kódu, který způsobil výjimku
-- 3️⃣ `ZeroDivisionError: division by zero` - Říká nám, jaký druh chyby nastal a upřesňuje, že se pokoušíme dělit nulou
+---
+
+# Postup čtení tracebacku
+
+- Traceback se čte **odspodu** – nejnovější volání je dole (*most recent call last*)
+
+1. **Poslední řádek** – typ výjimky a zpráva
+    - `ZeroDivisionError: division by zero` → dělíme nulou
+2. **Poslední `File`** – kde přesně chyba nastala
+    - soubor `uctenka.py`, řádek 2, funkce `cenaZaKus`
+3. **Řádky výše** – kdo funkci zavolal
+    - řádek 5 ve funkci `vypisUctenku` ← řádek 7 v hlavním programu (`<module>`)
+
+> Chyba se projevila na řádku 2, ale její příčina (nulový počet kusů) je na řádku 7. Traceback ukazuje celou cestu mezi nimi.
+
+- Vede-li traceback do cizího kódu (knihovny), hledej poslední `File` z **vlastního** souboru
 
 ---
 
 # SyntaxError ≠ výjimka za běhu
 
-> Ne každou chybu lze zachytit
+> Ne každou chybu lze zachytit pomocí `try` / `except`
 
-- SyntaxError nelze zachytit pomocí try/except
-- try/except řeší jen chyby za běhu programu
+- **SyntaxError** – kód porušuje pravidla jazyka, Python ho vůbec nespustí
+    - chybu ve vlastním souboru proto zachytit nelze
+- **Výjimka za běhu** – kód je zapsaný správně, chyba nastane až při provádění
+    - tu zachytit lze
 
 ```python
-# Tohle je SyntaxError – program se ani nespustí
+# SyntaxError – chybí dvojtečka, program se ani nespustí
 if True
     print("Ahoj")
 ```
 
 ```python
-# Tohle je výjimka za běhu
+# Výjimka za běhu – program běží, dokud nenarazí na chybu
+print("Ahoj")
 print(10 / 0)
 ```
 
 ---
 
-# Jaké chyby existují?
+# Nejčastější výjimky
 
-https://docs.python.org/3/library/exceptions.html#exception-hierarchy
+| Výjimka | Kdy nastane | Příklad |
+|---|---|---|
+| `ZeroDivisionError` | dělení nulou | `10 / 0` |
+| `ValueError` | typ je správný, ale hodnota nevhodná | `int("dva")` |
+| `TypeError` | operace dostala hodnotu špatného typu | `"5" + 1` |
+| `NameError` | jméno (proměnná, funkce) neexistuje | `print(cna)` |
+| `IndexError` | index je mimo rozsah seznamu | `[1, 2][5]` |
+| `KeyError` | klíč ve slovníku neexistuje | `{"rohlik": 3}["mleko"]` |
+| `AttributeError` | objekt nemá daný atribut ani metodu | `"text".push("x")` |
+| `FileNotFoundError` | soubor neexistuje | `open("neni.txt")` |
+| `ModuleNotFoundError` | modul neexistuje (překlep v `import`) | `import numpi` |
 
+[Seznam všech výjimek v dokumentaci](https://docs.python.org/3/library/exceptions.html)
 
-- `ArithmeticError` - Obecná aritmetická chyba
-    - `ZeroDivisionError` - Dělení nulou
-    - `OverflowError` - Přetečení
-    - `FloatingPointError` - Chyba s pohyblivou řádovou čárkou
+<style>
+td, th { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+</style>
 
-- `SyntaxError` - Chyba syntaxe
-  - `IndentationError` - Chyba odsazení
-  - `TabError` - Chyba tabulátoru (kombinování mezer a tabulátorů v odsazení)
+---
+layout: two-cols-header
+---
+
+# Hierarchie výjimek
+
+::left::
+
+```text {*}{lines:false}
+BaseException
+├── KeyboardInterrupt
+├── SystemExit
+└── Exception
+    ├── ArithmeticError
+    │   ├── ZeroDivisionError
+    │   └── OverflowError
+    ├── LookupError
+    │   ├── IndexError
+    │   └── KeyError
+    ├── ImportError
+    │   └── ModuleNotFoundError
+    ├── OSError
+    │   └── FileNotFoundError
+    ├── AttributeError
+    ├── NameError
+    ├── TypeError
+    └── ValueError
+```
+
+::right::
+
+- Výjimky tvoří **strom** – každá má svého rodiče
+- `except Rodič` zachytí i všechny potomky
+    - `except LookupError` zachytí `IndexError` i `KeyError`
+    - `except Exception` zachytí téměř vše
+- `KeyboardInterrupt` (Ctrl+C) a `SystemExit` (`exit()`) **nejsou** potomky `Exception`
+    - záměrně – ukončení programu nemá běžný `except` zachytit
+
+[Celá hierarchie v dokumentaci](https://docs.python.org/3/library/exceptions.html#exception-hierarchy)
 
 ---
 
-# Jaké chyby existují?
+# Jak zachytit výjimku?
 
-- `NameError` - Neexistující proměnná
-- `TypeError` - Nesprávný typ proměnné
-- `ValueError` - Nesprávná hodnota proměnné
-- `IndexError` - Index mimo rozsah
-- `KeyError` - Klíč neexistuje
-- `FileNotFoundError` - Soubor nenalezen
-- `ImportError` - Chyba při importu modulu
-
-
----
-
-# Jak zachytit všechny výjimky?
-
-> Pozor, typický příklad špatné praxe!
-
-- Pokud chceme zachytit všechny výjimky, můžeme použít blok `except` bez specifikace typu výjimky
-- Použitím `as e` uložíme výjimku do proměnné `e` a tu následně zobrazíme uživateli
+- Kód, který může selhat, dáme do bloku `try`
+- Do bloku `except` napíšeme, co se má stát, když nastane **daná** výjimka
+- Při výjimce se zbytek bloku `try` přeskočí a pokračuje se blokem `except`
+- Program pak **běží dál** – nespadne
 
 ```python
 try:
-    a = 10
-    b = 0
-    print( a/b ) # Dělení nulou
-    
-# Zachytíme všechny výjimky a uložíme je do proměnné e
-except Exception as e:
-    print("Chyba:", e)
+    pocet = int(input("Počet kusů: "))
+    print("Cena za kus:", 1200 / pocet)
+except ZeroDivisionError:
+    print("Počet kusů nesmí být nula")
+
+print("Program pokračuje")
+```
+
+<v-click>
+
+> Co když uživatel zadá `dva`? `ValueError` nikdo nezachytí a program spadne.
+
+</v-click>
+
+---
+
+# Více výjimek
+
+- Každý blok `except` zachytí jiný typ výjimky
+
+```python {4-7|all}
+try:
+    pocet = int(input("Počet kusů: "))
+    print("Cena za kus:", 1200 / pocet)
+except ValueError:
+    print("Zadej celé číslo")
+except ZeroDivisionError:
+    print("Počet kusů nesmí být nula")
+```
+
+- Stejná reakce na více výjimek → výjimky zapíšeme jako n-tici do jednoho bloku
+
+```python {4|all}
+try:
+    pocet = int(input("Počet kusů: "))
+    print("Cena za kus:", 1200 / pocet)
+except (ValueError, ZeroDivisionError):
+    print("Neplatný počet kusů")
 ```
 
 ---
 
-# Špatná praxe - chytání všeho
+# Objekt výjimky – `as e`
 
-- Někdy se můžeme setkat s kódem, který chytá všechny výjimky bez rozlišení
-- Toto není doporučené, protože to může skrýt skutečné chyby v kódu
-- Měli bychom vždy zachytávat konkrétní výjimky, které očekáváme
+- `as e` uloží zachycenou výjimku do proměnné `e`
+- `print(e)` vypíše zprávu výjimky
 
 ```python
 try:
-    open("data.txt")
+    pocet = int("dva")
+except ValueError as e:
+    print("Chyba:", e)
+```
+
+- Výstup:
+
+```text {*}{lines:false}
+Chyba: invalid literal for int() with base 10: 'dva'
+```
+
+> Zpráva výjimky je pro programátora, ne pro uživatele. Uživateli ukaž srozumitelný text, zprávu si zapiš do logu (příští hodina).
+
+---
+layout: two-cols-header
+---
+
+# Na pořadí bloků `except` záleží
+
+- Python prochází bloky `except` **shora dolů** a provede **první**, který sedí
+- Rodič zachytí i potomky → konkrétní výjimky patří **nahoru**, obecné **dolů**
+
+::left::
+
+```python
+# ❌ Špatně – blok KeyError se nikdy neprovede
+cenik = {"rohlik": 3, "chleba": 45}
+try:
+    print(cenik["mleko"])
+except Exception:
+    print("Něco se pokazilo")
+except KeyError:
+    print("Zboží není v ceníku")
+```
+
+::right::
+
+```python
+# ✅ Správně – od konkrétní po obecnou
+cenik = {"rohlik": 3, "chleba": 45}
+try:
+    print(cenik["mleko"])
+except KeyError:
+    print("Zboží není v ceníku")
 except Exception:
     print("Něco se pokazilo")
 ```
 
-- nevíme co
-- špatně se ladí
-- může skrýt chybu v logice
+---
+
+# Špatná praxe – chytání všeho
+
+- `except Exception` zachytí téměř jakoukoli chybu – **i tu, kterou jsme nečekali**
+- Chyba v logice (např. překlep) se schová a program tiše dělá něco jiného
+
+```python
+cenik = {"rohlik": 3, "chleba": 45}
+try:
+    cena = cnik["rohlik"]          # překlep → NameError
+except Exception:
+    print("Zboží není v ceníku")   # lže – rohlík v ceníku je!
+```
+
+<v-click>
 
 > Chytej co nejkonkrétnější výjimku, kterou očekáváš.
 
 ```python
-except FileNotFoundError:
-    print("Soubor neexistuje")
+try:
+    cena = cnik["rohlik"]
+except KeyError:
+    print("Zboží není v ceníku")
+# NameError: name 'cnik' is not defined. Did you mean: 'cenik'?
 ```
+
+</v-click>
 
 ---
 
-# Zachytit více výjimek
+# Holé `except:` je ještě horší
 
-- Můžeme zachytit více výjimek pomocí více bloků `except`
-- Každý blok `except` zachytí jiný typ výjimky
-- Výjimky se zpracovávají shora dolů, takže pokud chceme zachytit konkrétní výjimku, musíme ji mít výše
+- `except:` bez typu výjimky = `except BaseException:`
+- Zachytí i `KeyboardInterrupt` (Ctrl+C) a `SystemExit` (`exit()`) → program nejde ukončit
 
-```python
-try:
-    a = 10
-    b = 0
-    print( a/b ) # Dělení nulou
-    
-# Zachycení konkrétní výjimky
-except ZeroDivisionError:
-    print("Nelze dělit nulou")
-    
-# Zachycení nadřazené výjimky skupiny výpočetních chyb
-except ArithmeticError: 
-  print("Výpočetní chyba")
-  
-# Zachycení všech výjimek
-except Exception as e:
-    print("Chyba:", e)
+```python {5|all}
+while True:
+    try:
+        pocet = int(input("Počet kusů: "))
+        break
+    except:
+        print("Zadej celé číslo")
 ```
 
+- Uživatel stiskne Ctrl+C → program vypíše „Zadej celé číslo“ a ptá se dál
+
+<v-click>
+
+- ✅ Správně: `except ValueError:` – Ctrl+C pak program normálně ukončí
+
+</v-click>
+
+---
+layout: two-cols-header
 ---
 
 # Blok `else` a `finally`
 
-- Blok `else` se provede, pokud v bloku `try` nenastala výjimka
-- Blok `finally` se provede vždy, bez ohledu na to, zda v bloku `try` nastala výjimka nebo ne
+::left::
 
 ```python
 try:
-    a = 10
-    b = 2
-    print( a/b ) # Dělení nulou
-except ZeroDivisionError:
-    print("Nelze dělit nulou")
-except ArithmeticError as e:
-    print("Aritmetická chyba:", e)
+    pocet = int(input("Počet kusů: "))
+except ValueError:
+    print("Neplatný počet kusů")
 else:
-    print("Vše proběhlo v pořádku")
+    print("Cena celkem:", pocet * 25)
 finally:
-    print("Konec programu")
+    print("Děkujeme za nákup")
 ```
+
+| Situace | Provede se |
+|---|---|
+| bez výjimky | `try` → `else` → `finally` |
+| zachycená výjimka | `try` → `except` → `finally` |
+| nezachycená výjimka | `try` → `finally` → pád |
+
+::right::
+
+- `else` – provede se, jen když v `try` **nenastala** výjimka
+    - kód v `else` není chráněný blokem `try`, jeho chyby proto omylem nezachytíme
+- `finally` – provede se **vždy**
+    - i když výjimku nikdo nezachytí nebo funkce skončí příkazem `return`
+    - typicky úklid: zavření souboru, odpojení od databáze
 
 ---
 
-# Vlastní vyvolání výjimky
+# Vyvolání výjimky – `raise`
 
-- Můžeme vyvolat vlastní výjimku pomocí klíčového slova `raise`
-- Výjimku můžeme vyvolat s vlastním textem
-
+- `raise` vyvolá výjimku – funkce okamžitě skončí (jako `return`, ale chybou)
+- Proč ne `print`? Funkce neví, jak má program na chybu reagovat – rozhodne volající
+- Volíme **konkrétní** typ: `ValueError` pro nevhodnou hodnotu, `TypeError` pro špatný typ
+    - nikdy obecné `raise Exception(...)` – nešlo by ji zachytit konkrétně
 
 ```python
-try:
-    raise Exception("Vlastní chyba")
-except Exception as e:
-    print("Chyba:", e)
+def zlevni(cena: float, sleva: int) -> float:
+    if sleva < 0 or sleva > 100:
+        raise ValueError(f"Sleva musí být 0–100 %, zadáno: {sleva}")
+    return cena * (100 - sleva) / 100
 ```
 
 <v-click>
 
 ```python
-def sumSquare(strana):
-    if strana > 0:
-        return strana ** 2
-    else:
-        # raise zpracování a vyvolá exception
-        # za raise se udává typ výjimky. nejčastěji ValueError
-        raise ValueError(f'Délka strany musí být kladná. Zadáno: {strana}')
-```
-</v-click>
-
-<v-click>
-
-```python
-# Zavoláme funkci `sumSquare` s parametrem -5 a očekáváme výjimku `ValueError`
-# Vrátí chybu `ValueError: Délka strany musí být kladná. Zadáno: -5`
 try:
-    print(sumSquare(-5))
+    print(zlevni(1000, 150))
 except ValueError as e:
-    print("Chyba:", e)
+    print("Chyba:", e)   # Chyba: Sleva musí být 0–100 %, zadáno: 150
 ```
+
 </v-click>
 
 ---
 
-# Využijte podmínky ve svůj prospěch
+# Přeposlání výjimky – holé `raise`
 
-- Cyklus se bude opakovat neustále dokola, dokud nebude zadáno, co jsme od uživatele požadovali
+- V `except` můžeme výjimku zpracovat **jen částečně** a poslat ji dál
+- Holé `raise` vyvolá znovu **tutéž** výjimku i s původním tracebackem
 
-```python
-def numInput():
-    while True:
-        answer = input('Zadej celé číslo: ')
-        try:
-          	# Zkusí se provést konverze na číslo
-            # Pokud není úspěšná, je vrácena chyba
-            return int(answer)
-        except ValueError:
-            print('Nebylo zadáno celé číslo!')
+```python {5-6|8-11|all}
+def cenaZbozi(cenik: dict[str, float], zbozi: str) -> float:
+    try:
+        return cenik[zbozi]
+    except KeyError:
+        print(f"Zboží '{zbozi}' v ceníku chybí")   # záznam chyby
+        raise                                      # rozhodne volající
 
-numInput()
+try:
+    cenaZbozi({"rohlik": 3}, "mleko")
+except KeyError:
+    print("Objednávku nelze dokončit")
 ```
 
+- Výstup:
 
+```text {*}{lines:false}
+Zboží 'mleko' v ceníku chybí
+Objednávku nelze dokončit
+```
+
+---
+
+# Opakované zadání vstupu
+
+- Spojení `while True` a `try` – ptáme se, dokud uživatel nezadá platnou hodnotu
+- `return` ukončí funkci, a tím i nekonečnou smyčku
+
+```python
+def nactiCeleCislo(vyzva: str) -> int:
+    while True:
+        try:
+            return int(input(vyzva))
+        except ValueError:
+            print("Nebylo zadáno celé číslo!")
+
+pocet = nactiCeleCislo("Počet kusů: ")
+print("Objednáno kusů:", pocet)
+```
+
+```text {*}{lines:false}
+Počet kusů: dva
+Nebylo zadáno celé číslo!
+Počet kusů: 3
+Objednáno kusů: 3
+```
+
+---
+
+# Shrnutí
+
+- Traceback čti **odspodu**: typ chyby → místo chyby → cesta volání
+- Chytej **konkrétní** výjimky – ne `Exception` a nikdy holé `except:`
+- Konkrétní bloky `except` patří **nad** obecné
+- Do `try` dávej jen kód, který může selhat, navazující kód do `else`
+- `finally` slouží k úklidu – provede se vždy
+- Funkce při nevhodném vstupu vyvolá konkrétní výjimku přes `raise`, nevypisuje `print`
 
 ---
 src: '../../pages/thanku.md'
