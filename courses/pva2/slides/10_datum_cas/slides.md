@@ -33,7 +33,7 @@ titleTemplate: "PVA2 %s by Adam Fišer"
 info: |
   ## PVA2 Programování a vývoj aplikací
 
-  Uqrčeno pouze pro výukové účely
+  Určeno pouze pro výukové účely
 
   [Repository](https://github.com/OA-PVA2-Syllabus/pva2_prednasky) / [Prezentace](https://oa-pva2-syllabus.github.io/pva2_prednasky/)
 
