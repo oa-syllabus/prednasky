@@ -8,7 +8,7 @@ hideInToc: true
 
 Otázky?
 
-[Repository](https://github.com/OA-PVA2-Syllabus/pva2_prednasky) / [Prezentace](https://oa-pva2-syllabus.github.io/pva2_prednasky/)
+[Repository](https://github.com/oa-syllabus/prednasky) / [Prezentace](https://oa-syllabus.github.io/prednasky/)
 
 <div class="text-sm opacity-75 mt-12">
 
