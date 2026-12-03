@@ -57,7 +57,16 @@ console.log('✅ hub index.html hotovo')
 
 await fs.writeFile(
     path.resolve(rootDir, 'README.md'),
-    ['# Seznam přednášek', '', ...readmeSections].join('\n') + '\n',
+    [
+        '# Seznam přednášek',
+        '',
+        ...readmeSections,
+        '## Licence',
+        '',
+        '© Adam Fišer. Obsah přednášek je dostupný pod licencí [CC BY-NC-SA 4.0](LICENSE): uveďte autora a odkaz na zdroj, neužívejte komerčně, odvozená díla šiřte pod stejnou licencí.',
+        '',
+        'Ukázky kódu a skripty jsou pod licencí [MIT](LICENSE-CODE). Materiály třetích stran zůstávají pod licencí svých autorů.',
+    ].join('\n') + '\n',
     'utf8',
 )
 console.log('✅ README.md hotovo')

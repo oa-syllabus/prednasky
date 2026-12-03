@@ -12,7 +12,7 @@
           color: #e9ecf1;
           "
       >
-        Adam Fišer
+        &copy; Adam Fišer · CC BY-NC-SA 4.0
       </div>
       <div class="flex-grow">&nbsp;</div>
       <div

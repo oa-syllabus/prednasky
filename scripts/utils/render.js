@@ -99,7 +99,7 @@ export function renderCourseIndexHtml({ title, entries, year, liveBaseUrl, secti
       </div>
     </div>
     <footer class="footer">
-      <p>&copy; ${year} Adam Fišer | Wanex. Všechna práva vyhrazena.</p>
+      <p>&copy; ${year} Adam Fišer · Obsah pod licencí <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.cs" rel="license">CC BY-NC-SA 4.0</a>, ukázky kódu MIT.</p>
     </footer>
     <script src="../theme-toggle.js" defer></script>
     <script src="../copy-link.js" defer></script>
@@ -137,7 +137,7 @@ export function renderHubIndexHtml({ courses, year }) {
       </div>
     </div>
     <footer class="footer">
-      <p>&copy; ${year} Adam Fišer | Wanex. Všechna práva vyhrazena.</p>
+      <p>&copy; ${year} Adam Fišer · Obsah pod licencí <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.cs" rel="license">CC BY-NC-SA 4.0</a>, ukázky kódu MIT.</p>
     </footer>
     <script src="theme-toggle.js" defer></script>
   </body>

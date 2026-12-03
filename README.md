@@ -86,3 +86,8 @@
 | 03 | [GIT pokročilé](https://oa-syllabus.github.io/prednasky/scm/21_git_pokrocile/) | [PDF](https://oa-syllabus.github.io/prednasky/scm/21_git_pokrocile/21_git_pokrocile.pdf) |
 | 04 | [Testování](https://oa-syllabus.github.io/prednasky/scm/31_testovani/) | [PDF](https://oa-syllabus.github.io/prednasky/scm/31_testovani/31_testovani.pdf) |
 | 05 | [Testování pomocí GitHub Actions](https://oa-syllabus.github.io/prednasky/scm/32_git_actions_testovani/) | [PDF](https://oa-syllabus.github.io/prednasky/scm/32_git_actions_testovani/32_git_actions_testovani.pdf) |
+## Licence
+
+© Adam Fišer. Obsah přednášek je dostupný pod licencí [CC BY-NC-SA 4.0](LICENSE): uveďte autora a odkaz na zdroj, neužívejte komerčně, odvozená díla šiřte pod stejnou licencí.
+
+Ukázky kódu a skripty jsou pod licencí [MIT](LICENSE-CODE). Materiály třetích stran zůstávají pod licencí svých autorů.
