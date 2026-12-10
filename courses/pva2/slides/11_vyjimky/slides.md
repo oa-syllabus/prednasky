@@ -475,7 +475,8 @@ finally:
     - kód v `else` není chráněný blokem `try`, jeho chyby proto omylem nezachytíme
 - `finally` – provede se **vždy**
     - i když výjimku nikdo nezachytí nebo funkce skončí příkazem `return`
-    - typicky úklid: zavření souboru, odpojení od databáze
+    - typicky úklid – kód, který musí proběhnout vždy (rozloučení, uvolnění prostředků)
+    - soubory se v praxi zavírají příkazem `with`, který úklid zařídí sám
 
 ---
 hideInToc: true
@@ -598,6 +599,8 @@ except KeyError:
 Zboží 'mleko' v ceníku chybí
 Objednávku nelze dokončit
 ```
+
+> `print` tu zastupuje záznam do logu – příští hodinu ho nahradí `logging.exception(...)`.
 
 ---
 
