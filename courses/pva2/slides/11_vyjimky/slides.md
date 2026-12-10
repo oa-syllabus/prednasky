@@ -268,28 +268,6 @@ except (ValueError, ZeroDivisionError):
 ```
 
 ---
-
-# Objekt výjimky – `as e`
-
-- `as e` uloží zachycenou výjimku do proměnné `e`
-- `print(e)` vypíše zprávu výjimky
-
-```python
-try:
-    pocet = int("dva")
-except ValueError as e:
-    print("Chyba:", e)
-```
-
-- Výstup:
-
-```text {*}{lines:false}
-Chyba: invalid literal for int() with base 10: 'dva'
-```
-
-> Zpráva výjimky je pro programátora, ne pro uživatele. Uživateli ukaž srozumitelný text, zprávu si zapiš do logu (příští hodina).
-
----
 layout: two-cols-header
 ---
 
@@ -323,6 +301,54 @@ except KeyError:
 except Exception:
     print("Něco se pokazilo")
 ```
+
+---
+hideInToc: true
+---
+
+# Co vypíše? – rodič a potomek
+
+```python
+cenik = {"rohlik": 3, "chleba": 45}
+try:
+    print(cenik["mleko"])
+except LookupError:
+    print("A")
+except KeyError:
+    print("B")
+```
+
+<v-click>
+
+```text {*}{lines:false}
+A
+```
+
+`KeyError` je potomkem `LookupError`, první blok ji proto zachytí. Blok `KeyError` se neprovede nikdy.
+
+</v-click>
+
+---
+
+# Objekt výjimky – `as e`
+
+- `as e` uloží zachycenou výjimku do proměnné `e`
+- `print(e)` vypíše zprávu výjimky
+
+```python
+try:
+    pocet = int("dva")
+except ValueError as e:
+    print("Chyba:", e)
+```
+
+- Výstup:
+
+```text {*}{lines:false}
+Chyba: invalid literal for int() with base 10: 'dva'
+```
+
+> Zpráva výjimky je pro programátora, ne pro uživatele. Uživateli ukaž srozumitelný text, zprávu si zapiš do logu (příští hodina).
 
 ---
 
@@ -381,6 +407,47 @@ while True:
 layout: two-cols-header
 ---
 
+# `try`, nebo `if`?
+
+- Chybu, kterou snadno ověříme **předem**, řešíme podmínkou `if`
+- `try` použijeme tam, kde ověření předem nejde nebo by bylo složité – převod textu na číslo, práce se souborem, síť
+
+::left::
+
+```python
+# ✅ if – stačí se zeptat, zda zboží v ceníku je
+cenik = {"rohlik": 3, "chleba": 45}
+zbozi = input("Zboží: ")
+
+if zbozi in cenik:
+    print("Cena:", cenik[zbozi])
+else:
+    print("Zboží není v ceníku")
+```
+
+::right::
+
+```python
+# ✅ try – zda jde text převést na číslo,
+#    nejjednodušeji zjistíme pokusem
+vstup = input("Počet kusů: ")
+
+try:
+    pocet = int(vstup)
+except ValueError:
+    print("Zadej celé číslo")
+```
+
+<v-click>
+
+> `"-5".isdigit()` vrátí `False`, `"²".isdigit()` vrátí `True` – ruční kontrola textu je plná pastí.
+
+</v-click>
+
+---
+layout: two-cols-header
+---
+
 # Blok `else` a `finally`
 
 ::left::
@@ -408,7 +475,75 @@ finally:
     - kód v `else` není chráněný blokem `try`, jeho chyby proto omylem nezachytíme
 - `finally` – provede se **vždy**
     - i když výjimku nikdo nezachytí nebo funkce skončí příkazem `return`
-    - typicky úklid: zavření souboru, odpojení od databáze
+    - typicky úklid – kód, který musí proběhnout vždy (rozloučení, uvolnění prostředků)
+    - soubory se v praxi zavírají příkazem `with`, který úklid zařídí sám
+
+---
+hideInToc: true
+---
+
+# Co vypíše? – průchod bloky
+
+```python
+try:
+    print("A")
+    pocet = int("2.5")
+    print("B")
+except ValueError:
+    print("C")
+else:
+    print("D")
+finally:
+    print("E")
+print("F")
+```
+
+<v-click>
+
+```text {*}{lines:false}
+A
+C
+E
+F
+```
+
+`int("2.5")` selže, zbytek `try` (`B`) se přeskočí. `else` (`D`) se neprovede, protože výjimka nastala.
+
+</v-click>
+
+---
+hideInToc: true
+---
+
+# Co vypíše? – `finally` a `return`
+
+```python
+def vydej(sklad: dict[str, int], zbozi: str) -> str:
+    try:
+        kusy = sklad[zbozi]
+    except KeyError:
+        return "neznámé"
+    else:
+        return f"{kusy} ks"
+    finally:
+        print("kontrola", zbozi)
+
+print(vydej({"rohlik": 5}, "rohlik"))
+print(vydej({"rohlik": 5}, "mleko"))
+```
+
+<v-click>
+
+```text {*}{lines:false}
+kontrola rohlik
+5 ks
+kontrola mleko
+neznámé
+```
+
+`finally` proběhne ještě **před** opuštěním funkce – i když blok skončil příkazem `return`.
+
+</v-click>
 
 ---
 
@@ -465,6 +600,8 @@ Zboží 'mleko' v ceníku chybí
 Objednávku nelze dokončit
 ```
 
+> `print` tu zastupuje záznam do logu – příští hodinu ho nahradí `logging.exception(...)`.
+
 ---
 
 # Opakované zadání vstupu
@@ -491,6 +628,42 @@ Počet kusů: 3
 Objednáno kusů: 3
 ```
 
+<v-click>
+
+> Funkce přijme i `0` nebo `-5`. Jak zajistit, aby vrátila jen **kladný** počet?
+
+</v-click>
+
+---
+hideInToc: true
+---
+
+# Opakované zadání – jen kladný počet
+
+- `try` hlídá převod na číslo, `else` kontroluje hodnotu
+- Kontrola v `else` není chráněná blokem `try` – chyby v ní omylem nezachytíme
+
+```python {7-10|all}
+def nactiPocetKusu(vyzva: str) -> int:
+    while True:
+        try:
+            pocet = int(input(vyzva))
+        except ValueError:
+            print("Nebylo zadáno celé číslo!")
+        else:
+            if pocet > 0:
+                return pocet
+            print("Počet kusů musí být kladný!")
+```
+
+```text {*}{lines:false}
+Počet kusů: dva
+Nebylo zadáno celé číslo!
+Počet kusů: -5
+Počet kusů musí být kladný!
+Počet kusů: 3
+```
+
 ---
 
 # Shrnutí
@@ -498,6 +671,7 @@ Objednáno kusů: 3
 - Traceback čti **odspodu**: typ chyby → místo chyby → cesta volání
 - Chytej **konkrétní** výjimky – ne `Exception` a nikdy holé `except:`
 - Konkrétní bloky `except` patří **nad** obecné
+- Co jde snadno ověřit předem, řeš `if`, `try` tam, kde ověřit předem nejde
 - Do `try` dávej jen kód, který může selhat, navazující kód do `else`
 - `finally` slouží k úklidu – provede se vždy
 - Funkce při nevhodném vstupu vyvolá konkrétní výjimku přes `raise`, nevypisuje `print`
